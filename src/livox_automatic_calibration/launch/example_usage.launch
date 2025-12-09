@@ -1,0 +1,96 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- 
+    使用示例：根据你的实际情况修改参数
+    
+    场景1：两个MID360雷达，默认话题
+    roslaunch livox_automatic_calibration example_usage.launch
+    
+    场景2：自定义话题
+    roslaunch livox_automatic_calibration example_usage.launch \
+      base_lidar_topic:=/livox/lidar_0 \
+      target_lidar_topic:=/livox/lidar_1
+    
+    场景3：更长的录制时间
+    roslaunch livox_automatic_calibration example_usage.launch \
+      record_duration:=120.0 \
+      max_frames:=1000
+    -->
+    
+    <!-- ============================================= -->
+    <!-- 配置区：根据实际情况修改以下参数 -->
+    <!-- ============================================= -->
+    
+    <!-- 雷达话题配置 -->
+    <!-- 检查你的实际话题名称：rostopic list | grep livox -->
+    <arg name="base_lidar_topic" default="/livox/lidar" 
+         doc="基准雷达话题（Base LiDAR）"/>
+    <arg name="target_lidar_topic" default="/livox/lidar_1" 
+         doc="目标雷达话题（Target LiDAR）"/>
+    
+    <!-- 录制配置 -->
+    <arg name="record_duration" default="60.0" 
+         doc="录制时长（秒），建议60-120秒"/>
+    <arg name="max_frames" default="500" 
+         doc="最大录制帧数，建议500-1000帧"/>
+    <arg name="output_dir" default="/tmp/livox_calibration_data" 
+         doc="数据保存目录"/>
+    
+    <!-- Livox驱动配置 -->
+    <arg name="xfer_format" default="1" 
+         doc="数据格式：0-PointCloud2, 1-自定义msg"/>
+    <arg name="multi_topic" default="1" 
+         doc="多雷达话题：必须设置为1"/>
+    <arg name="publish_freq" default="10.0" 
+         doc="发布频率（Hz），建议10Hz（每帧100ms）"/>
+    
+    <!-- 自动化控制 -->
+    <arg name="auto_start_recording" default="true" 
+         doc="是否自动开始录制"/>
+    <arg name="auto_start_calibration" default="true" 
+         doc="录制完成后是否自动标定"/>
+    
+    <!-- ============================================= -->
+    <!-- 以下无需修改 -->
+    <!-- ============================================= -->
+    
+    <!-- 步骤1：启动Livox驱动 -->
+    <include file="$(find livox_ros_driver2)/launch_ROS1/msg_MID360.launch">
+        <arg name="xfer_format" value="$(arg xfer_format)" />
+        <arg name="multi_topic" value="$(arg multi_topic)" />
+        <arg name="publish_freq" value="$(arg publish_freq)" />
+    </include>
+    
+    <!-- 步骤2：等待雷达初始化后开始录制 -->
+    <node name="lidar_recorder" pkg="livox_automatic_calibration" type="lidar_recorder_node" 
+          output="screen" launch-prefix="bash -c 'sleep 3; $0 $@' " if="$(arg auto_start_recording)">
+        <param name="base_lidar_topic" value="$(arg base_lidar_topic)" />
+        <param name="target_lidar_topic" value="$(arg target_lidar_topic)" />
+        <param name="output_dir" value="$(arg output_dir)" />
+        <param name="max_frames" value="$(arg max_frames)" />
+        <param name="record_duration" value="$(arg record_duration)" />
+    </node>
+    
+    <!-- 步骤3：录制完成后自动启动标定管理器 -->
+    <group if="$(arg auto_start_calibration)">
+        <node name="auto_calibration_manager" pkg="livox_automatic_calibration" type="auto_calibration_manager" 
+              output="screen" launch-prefix="bash -c 'sleep $(arg record_duration); sleep 5; $0 $@' ">
+            <param name="data_dir" value="$(arg output_dir)" />
+            <param name="pkg_path" value="$(find livox_automatic_calibration)" />
+        </node>
+        
+        <!-- 自动触发标定 -->
+        <node name="auto_trigger_calibration" pkg="livox_automatic_calibration" type="auto_calibration.py" 
+              output="screen" launch-prefix="bash -c 'sleep $(arg record_duration); sleep 10; $0 $@' " />
+    </group>
+    
+    <!-- 可选：启动RViz可视化 -->
+    <!-- <node name="rviz" pkg="rviz" type="rviz" required="false" /> -->
+    
+    <!-- 信息提示 -->
+    <node name="info_reminder" pkg="rostopic" type="rostopic" 
+          args="pub -r 0.2 /calibration_info std_msgs/String 
+          'data: 录制进行中...请缓慢移动平台，走0字形轨迹或原地旋转'" 
+          output="screen" />
+    
+</launch>

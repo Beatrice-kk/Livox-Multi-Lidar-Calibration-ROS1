@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- Arguments -->
+    <arg name="data_dir" default="/tmp/livox_calibration_data" />
+    <arg name="pkg_path" default="$(find livox_automatic_calibration)" />
+    
+    <!-- Auto Calibration Manager Node -->
+    <node name="auto_calibration_manager" pkg="livox_automatic_calibration" type="auto_calibration_manager" output="screen">
+        <param name="data_dir" value="$(arg data_dir)" />
+        <param name="pkg_path" value="$(arg pkg_path)" />
+    </node>
+    
+    <!-- Optionally launch the calibration process automatically -->
+    <!-- <node name="auto_calibration_trigger" pkg="livox_automatic_calibration" type="auto_calibration.py" output="screen" launch-prefix="bash -c 'sleep 5; $0 $@' " /> -->
+    
+</launch>

@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- Arguments -->
+    <arg name="base_lidar_topic" default="/livox/lidar" />
+    <arg name="target_lidar_topic" default="/livox/lidar_1" />
+    <arg name="output_dir" default="/tmp/livox_calibration_data" />
+    <arg name="max_frames" default="500" />
+    <arg name="record_duration" default="60.0" />
+    
+    <!-- LiDAR Recorder Node -->
+    <node name="lidar_recorder" pkg="livox_automatic_calibration" type="lidar_recorder_node" output="screen">
+        <param name="base_lidar_topic" value="$(arg base_lidar_topic)" />
+        <param name="target_lidar_topic" value="$(arg target_lidar_topic)" />
+        <param name="output_dir" value="$(arg output_dir)" />
+        <param name="max_frames" value="$(arg max_frames)" />
+        <param name="record_duration" value="$(arg record_duration)" />
+    </node>
+    
+    <node name="rviz" pkg="rviz" type="rviz" args="-d $(find livox_automatic_calibration)/rviz/dual_lidar.rviz" required="false" />
+    
+</launch>

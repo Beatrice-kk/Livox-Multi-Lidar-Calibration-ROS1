@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- 
+    Launch Livox driver + automatic calibration
+    Usage: roslaunch livox_automatic_calibration dual_lidar_with_calibration.launch
+    -->
+    
+    <!-- Livox Driver Configuration -->
+    <arg name="livox_config_file" default="$(find livox_ros_driver2)/config/MID360_config.json" />
+    
+    <!-- Calibration Configuration -->
+    <arg name="base_lidar_topic" default="/livox/lidar" />
+    <arg name="target_lidar_topic" default="/livox/lidar_1" />
+    <arg name="output_dir" default="/tmp/livox_calibration_data" />
+    <arg name="max_frames" default="500" />
+    <arg name="record_duration" default="60.0" />
+    <arg name="auto_start_recording" default="true" />
+    
+    <!-- Launch Livox Driver -->
+    <include file="$(find livox_ros_driver2)/launch_ROS1/msg_MID360.launch">
+        <arg name="xfer_format" value="1" />
+        <arg name="multi_topic" value="1" />
+        <arg name="publish_freq" value="10.0" />
+    </include>
+    
+    <!-- Wait for LiDAR to initialize, then start recording -->
+    <node name="lidar_recorder" pkg="livox_automatic_calibration" type="lidar_recorder_node" 
+          output="screen" launch-prefix="bash -c 'sleep 3; $0 $@' " if="$(arg auto_start_recording)">
+        <param name="base_lidar_topic" value="$(arg base_lidar_topic)" />
+        <param name="target_lidar_topic" value="$(arg target_lidar_topic)" />
+        <param name="output_dir" value="$(arg output_dir)" />
+        <param name="max_frames" value="$(arg max_frames)" />
+        <param name="record_duration" value="$(arg record_duration)" />
+    </node>
+    
+    <!-- Auto calibration manager (launches after recording completes) -->
+    <node name="auto_calibration_manager" pkg="livox_automatic_calibration" type="auto_calibration_manager" 
+          output="screen" launch-prefix="bash -c 'sleep $(arg record_duration); $0 $@' " if="$(arg auto_start_recording)">
+        <param name="data_dir" value="$(arg output_dir)" />
+        <param name="pkg_path" value="$(find livox_automatic_calibration)" />
+    </node>
+    
+    <!-- Optional: RViz visualization -->
+    <!-- <node name="rviz" pkg="rviz" type="rviz" args="-d $(find livox_automatic_calibration)/rviz/dual_lidar.rviz" required="false" /> -->
+    
+</launch>

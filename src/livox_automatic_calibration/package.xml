@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>livox_automatic_calibration</name>
+  <version>0.1.0</version>
+  <description>Automatic calibration tool for dual Livox LiDAR sensors</description>
+  
+  <maintainer email="dev@livoxtech.com">Livox</maintainer>
+  <license>BSD</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <depend>roscpp</depend>
+  <depend>rospy</depend>
+  <depend>std_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>pcl_ros</depend>
+  <depend>pcl_conversions</depend>
+  <depend>rosbag</depend>
+  <depend>message_filters</depend>
+
+  <exec_depend>livox_ros_driver2</exec_depend>
+
+</package>

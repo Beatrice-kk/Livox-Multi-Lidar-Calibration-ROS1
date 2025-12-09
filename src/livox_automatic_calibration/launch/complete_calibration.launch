@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- 
+    Complete automatic calibration workflow:
+    1. Start Livox driver (assumed to be launched separately)
+    2. Record dual LiDAR data
+    3. Run calibration pipeline
+    -->
+    
+    <!-- Arguments -->
+    <arg name="base_lidar_topic" default="/livox/lidar" />
+    <arg name="target_lidar_topic" default="/livox/lidar_1" />
+    <arg name="output_dir" default="/tmp/livox_calibration_data" />
+    <arg name="max_frames" default="500" />
+    <arg name="record_duration" default="60.0" />
+    
+    <!-- Step 1: Record dual LiDAR data -->
+    <include file="$(find livox_automatic_calibration)/launch/record_dual_lidar.launch">
+        <arg name="base_lidar_topic" value="$(arg base_lidar_topic)" />
+        <arg name="target_lidar_topic" value="$(arg target_lidar_topic)" />
+        <arg name="output_dir" value="$(arg output_dir)" />
+        <arg name="max_frames" value="$(arg max_frames)" />
+        <arg name="record_duration" value="$(arg record_duration)" />
+    </include>
+    
+    <!-- Step 2: Auto calibration manager (launches after recording) -->
+    <node name="auto_calibration_manager" pkg="livox_automatic_calibration" type="auto_calibration_manager" 
+          output="screen" launch-prefix="bash -c 'sleep $(arg record_duration); $0 $@' ">
+        <param name="data_dir" value="$(arg output_dir)" />
+        <param name="pkg_path" value="$(find livox_automatic_calibration)" />
+    </node>
+    
+</launch>
